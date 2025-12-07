@@ -1,0 +1,93 @@
+# Prometheus Configuration
+# Configuração para coleta de métricas dos microserviços
+
+global:
+  scrape_interval: 5s # Intervalo de coleta de métricas
+  evaluation_interval: 5s # Intervalo de avaliação de regras
+  external_labels:
+    cluster: "pspd-microservices"
+    environment: "development"
+
+# Configuração de scraping
+scrape_configs:
+  # Server A - Python (Contador de Palavras)
+  - job_name: "server-a-words"
+    static_configs:
+      - targets: ["server-a-service.pspd.svc.cluster.local:8000"]
+        labels:
+          service: "server-a"
+          language: "python"
+          type: "backend"
+    metrics_path: "/metrics"
+    scrape_interval: 5s
+
+  # Server B - Go (Contador de Caracteres)
+  - job_name: "server-b-chars"
+    static_configs:
+      - targets: ["server-b-service.pspd.svc.cluster.local:8001"]
+        labels:
+          service: "server-b"
+          language: "go"
+          type: "backend"
+    metrics_path: "/metrics"
+    scrape_interval: 5s
+
+  # Gateway - Node.js
+  - job_name: "gateway"
+    static_configs:
+      - targets: ["gateway-service.pspd.svc.cluster.local:9090"]
+        labels:
+          service: "gateway"
+          language: "nodejs"
+          type: "gateway"
+    metrics_path: "/metrics"
+    scrape_interval: 5s
+
+  # Prometheus Self-Monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          service: "prometheus"
+          type: "monitoring"
+
+  # Kubernetes Metrics (se disponível)
+  - job_name: "kubernetes-nodes"
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: "(.*):10250"
+        replacement: "${1}:9100"
+        target_label: __address__
+      - action: labelmap
+        regex: __meta_kubernetes_node_label_(.+)
+
+  - job_name: "kubernetes-pods"
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names:
+            - pspd
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        action: keep
+        regex: true
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+        action: replace
+        target_label: __metrics_path__
+        regex: (.+)
+      - source_labels:
+          [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        action: replace
+        regex: ([^:]+)(?::\d+)?;(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - action: labelmap
+        regex: __meta_kubernetes_pod_label_(.+)
+      - source_labels: [__meta_kubernetes_namespace]
+        action: replace
+        target_label: kubernetes_namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        action: replace
+        target_label: kubernetes_pod_name

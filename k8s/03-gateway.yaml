@@ -17,43 +17,52 @@ spec:
       labels:
         app: gateway
         service: grpc-gateway
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
-      - name: gateway-stub
-        image: gateway-stub:latest
-        imagePullPolicy: Never
-        ports:
-        - containerPort: 4001
-        env:
-        - name: SERVER_A_HOST
-          valueFrom:
-            configMapKeyRef:
-              name: grpc-config
-              key: SERVER_A_HOST
-        - name: SERVER_B_HOST
-          valueFrom:
-            configMapKeyRef:
-              name: grpc-config
-              key: SERVER_B_HOST
-        - name: GRPC_PORT
-          value: "4001"
-        resources:
-          limits:
-            memory: "256Mi"
-            cpu: "200m"
-          requests:
-            memory: "128Mi"
-            cpu: "100m"
-        livenessProbe:
-          tcpSocket:
-            port: 4001
-          initialDelaySeconds: 15
-          periodSeconds: 10
-        readinessProbe:
-          tcpSocket:
-            port: 4001
-          initialDelaySeconds: 10
-          periodSeconds: 5
+        - name: gateway-stub
+          image: gateway-stub:latest
+          imagePullPolicy: Never
+          ports:
+            - name: grpc
+              containerPort: 4001
+            - name: metrics
+              containerPort: 9090
+          env:
+            - name: SERVER_A_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: grpc-config
+                  key: SERVER_A_HOST
+            - name: SERVER_B_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: grpc-config
+                  key: SERVER_B_HOST
+            - name: GATEWAY_GRPC_PORT
+              value: "4001"
+            - name: METRICS_PORT
+              value: "9090"
+          resources:
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+          livenessProbe:
+            tcpSocket:
+              port: 4001
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: 4001
+            initialDelaySeconds: 10
+            periodSeconds: 5
 
 ---
 # Service para o Gateway
@@ -73,4 +82,8 @@ spec:
       protocol: TCP
       port: 4001
       targetPort: 4001
+    - name: metrics
+      protocol: TCP
+      port: 9090
+      targetPort: 9090
   type: ClusterIP

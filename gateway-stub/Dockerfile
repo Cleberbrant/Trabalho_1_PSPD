@@ -7,15 +7,15 @@ WORKDIR /app
 COPY gateway-stub/package*.json ./
 RUN npm install
 
-# Criar diretório proto e copiar o arquivo proto
-RUN mkdir -p ./proto
-COPY proto/textprocessor.proto ./proto/
-
 # Copiar o código do servidor
 COPY gateway-stub/server.js .
 
-# Expor a porta 4001
-EXPOSE 4001
+# Criar diretório proto e copiar o arquivo proto (mesmo nível que app)
+RUN mkdir -p /proto
+COPY proto/textprocessor.proto /proto/
+
+# Expor a porta 4001 (gRPC) e 9090 (métricas)
+EXPOSE 4001 9090
 
 # Comando para iniciar o gateway
 CMD ["node", "server.js"]

@@ -425,3 +425,275 @@ button:hover:not(:disabled)::before {
     transform: rotate(360deg);
   }
 }
+
+/* Stress Test Section */
+.stress-section {
+  margin: 35px 0;
+  padding: 30px;
+  background: linear-gradient(135deg, #fff5f5 0%, #ffe5e5 100%);
+  border-radius: 15px;
+  border: 2px solid #ff6b6b;
+  box-shadow: 0 4px 15px rgba(255, 107, 107, 0.2);
+}
+
+.stress-section h2 {
+  color: #c92a2a;
+  font-size: 1.8em;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stress-description {
+  color: #666;
+  margin-bottom: 25px;
+  font-size: 0.95em;
+  line-height: 1.5;
+}
+
+.stress-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+/* Toggle Switch */
+.stress-toggle {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 34px;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.4s;
+  border-radius: 34px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: 0.4s;
+  border-radius: 50%;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background-color: #ff6b6b;
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(26px);
+}
+
+.toggle-label {
+  font-weight: 600;
+  font-size: 1.1em;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+/* Stress Level Slider */
+.stress-level {
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  border: 2px solid #ffa8a8;
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+}
+
+.stress-level.active {
+  opacity: 1;
+}
+
+.stress-level label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: var(--text-dark);
+  font-size: 1em;
+}
+
+#stressLevelValue {
+  color: #ff6b6b;
+  font-size: 1.3em;
+  font-weight: bold;
+}
+
+.stress-level input[type="range"] {
+  width: 100%;
+  height: 8px;
+  border-radius: 5px;
+  background: linear-gradient(to right, #51cf66 0%, #ffd43b 50%, #ff6b6b 100%);
+  outline: none;
+  margin-bottom: 10px;
+}
+
+.stress-level input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(255, 107, 107, 0.5);
+  transition: all 0.3s ease;
+}
+
+.stress-level input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  box-shadow: 0 4px 12px rgba(255, 107, 107, 0.7);
+}
+
+.stress-level input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 8px rgba(255, 107, 107, 0.5);
+  transition: all 0.3s ease;
+}
+
+.stress-level input[type="range"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85em;
+  color: var(--text-light);
+  margin-top: 5px;
+}
+
+/* Stress Actions */
+.stress-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+#burstTestBtn {
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+  color: white;
+  border: none;
+  padding: 16px 40px;
+  border-radius: 12px;
+  font-size: 1.1em;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+#burstTestBtn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ee5a6f 0%, #ff6b6b 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+}
+
+#burstTestBtn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+#burstTestBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #ccc;
+}
+
+.burst-info {
+  font-size: 0.9em;
+  color: var(--text-light);
+  font-style: italic;
+}
+
+/* Stress Results */
+.stress-results {
+  margin-top: 25px;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  border: 2px solid #51cf66;
+  box-shadow: 0 2px 8px rgba(81, 207, 102, 0.2);
+}
+
+.stress-results h4 {
+  color: #2f9e44;
+  margin-bottom: 15px;
+  font-size: 1.2em;
+}
+
+.stress-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #51cf66;
+}
+
+.stat-label {
+  font-size: 0.85em;
+  color: var(--text-light);
+  margin-bottom: 5px;
+}
+
+.stat-value {
+  font-size: 1.5em;
+  font-weight: bold;
+  color: #2f9e44;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .stress-section {
+    padding: 20px;
+  }
+
+  .stress-controls {
+    gap: 20px;
+  }
+
+  .stress-stats {
+    grid-template-columns: 1fr;
+  }
+}

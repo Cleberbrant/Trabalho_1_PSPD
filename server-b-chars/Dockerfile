@@ -22,8 +22,8 @@ WORKDIR /root/
 # Copiar o binário da imagem de build
 COPY --from=builder /app/server-b-chars .
 
-# Expor a porta 50052
-EXPOSE 50052
+# Expor porta gRPC e porta de métricas Prometheus
+EXPOSE 50052 8001
 
 # Comando para iniciar o servidor
 CMD ["./server-b-chars"]

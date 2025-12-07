@@ -224,3 +224,286 @@ minikube stop
 - **Load balancers** automáticos
 - **Service discovery** interno
 - **Configurações** via ConfigMaps
+- **Prometheus** para coleta de métricas
+- **Grafana** para visualização de dashboards
+- **HPA (Horizontal Pod Autoscaler)** para auto-scaling baseado em CPU
+
+---
+
+## 🔥 Observabilidade e Teste de Stress (Trabalho 3)
+
+### Visão Geral
+
+O sistema foi estendido com funcionalidades de observabilidade completa:
+
+- **Métricas Prometheus** em todos os serviços (Server-A, Server-B, Gateway)
+- **Dashboards Grafana** para visualização em tempo real
+- **Auto-Scaling (HPA)** baseado em uso de CPU
+- **Interface de Teste de Stress** no frontend para simular carga
+
+### Arquitetura de Observabilidade
+
+```
+Frontend → [stress_level via metadata] → Gateway → Server-A/B
+                                            ↓
+                                      Métricas HTTP
+                                            ↓
+┌──────────────┐      ┌──────────────┐      ┌──────────────┐
+│  Server-A    │ ───► │  Prometheus  │ ───► │   Grafana    │
+│  :8000       │      │  :9090       │      │   :3000      │
+└──────────────┘      └──────────────┘      └──────────────┘
+┌──────────────┐           │                      │
+│  Server-B    │ ──────────┘                      │
+│  :8001       │                                  │
+└──────────────┘                                  ▼
+┌──────────────┐                          [Dashboards]
+│  Gateway     │                          - Overview
+│  :9090       │                          - Kubernetes/HPA
+└──────────────┘
+```
+
+### Métricas Coletadas
+
+#### Server-A (Python - porta 8000)
+
+- `requests_total`: Total de requisições processadas
+- `request_duration_seconds`: Histograma de duração das requisições
+- `words_processed_total`: Total de palavras processadas
+- `cpu_usage_percent`: Uso de CPU em porcentagem
+- `memory_usage_bytes`: Uso de memória em bytes
+
+#### Server-B (Go - porta 8001)
+
+- `server_b_requests_total`: Total de requisições
+- `server_b_request_duration_seconds`: Duração das requisições
+- `server_b_chars_processed_total`: Total de caracteres processados
+- `server_b_cpu_usage_percent`: Uso de CPU
+- `server_b_memory_usage_bytes`: Uso de memória
+
+#### Gateway (Node.js - porta 9090)
+
+- `gateway_requests_total`: Total de requisições por método
+- `gateway_request_duration_seconds`: Duração das requisições
+- `gateway_active_connections`: Conexões ativas
+
+### Como Usar o Sistema de Stress
+
+#### 1. Acessar o Frontend
+
+```bash
+# Port-forward do Envoy (se usando Kubernetes)
+kubectl port-forward -n grpc-textprocessor service/envoy-service 8080:8080
+
+# Em outro terminal, acesse
+http://localhost:3000
+```
+
+#### 2. Interface de Teste de Stress
+
+Na página do frontend, você encontrará uma nova seção **"🔥 Teste de Stress do Sistema"**:
+
+1. **Ativar Modo Stress**: Toggle para habilitar/desabilitar o modo stress
+2. **Slider de Nível (0-10)**:
+   - 0 = Sem stress (processamento normal)
+   - 1-3 = Stress leve
+   - 4-7 = Stress moderado
+   - 8-10 = Stress extremo
+3. **Botão "💥 TESTE DE RAJADA"**: Envia 20 requisições simultâneas
+
+#### 3. O que Acontece em Cada Nível
+
+O `stress_level` controla a intensidade do processamento:
+
+- **Operações CPU-bound**:
+
+  - Análise de frequência de palavras/caracteres
+  - Cálculo de n-grams (Server-A)
+  - Cálculo de entropia de Shannon (Server-B)
+  - Hash loops: `stress_level * 5000` iterações de SHA256
+  - Validações regex e processamento de strings
+
+- **Delays artificiais**:
+  - Base: 50ms
+  - Adicional: `stress_level * 100ms`
+  - Exemplo: stress=10 → 50ms + 1000ms = 1.05s por requisição
+
+#### 4. Monitorar Auto-Scaling
+
+```bash
+# Terminal 1: Monitorar HPAs em tempo real
+watch -n 1 kubectl get hpa -n grpc-textprocessor
+
+# Terminal 2: Ver métricas de CPU
+watch -n 1 kubectl top pods -n grpc-textprocessor
+
+# Terminal 3: Ver pods escalando
+watch -n 1 'kubectl get pods -n grpc-textprocessor | grep server'
+```
+
+**Comportamento do HPA:**
+
+- **Target**: 50% de CPU
+- **Min Replicas**: 1
+- **Max Replicas**: 10
+- **Scale Up**: Rápido (15s, dobra pods ou +2)
+- **Scale Down**: Conservador (30s, reduz 50% ou -1)
+
+### Acessar Ferramentas de Observabilidade
+
+#### Prometheus (Métricas Brutas)
+
+```bash
+kubectl port-forward -n grpc-textprocessor service/prometheus-service 9090:9090
+```
+
+Acesse: http://localhost:9090
+
+**Queries úteis:**
+
+```promql
+# Taxa de requisições por serviço
+rate(requests_total[1m])
+rate(server_b_requests_total[1m])
+rate(gateway_requests_total[1m])
+
+# Uso de CPU
+cpu_usage_percent
+server_b_cpu_usage_percent
+
+# Latência p95
+histogram_quantile(0.95, rate(request_duration_seconds_bucket[5m]))
+
+# Status do HPA
+kube_horizontalpodautoscaler_status_current_replicas{namespace="grpc-textprocessor"}
+```
+
+#### Grafana (Dashboards Visuais)
+
+```bash
+kubectl port-forward -n grpc-textprocessor service/grafana-service 3000:3000
+```
+
+Acesse: http://localhost:3000
+
+- **Usuário**: admin
+- **Senha**: admin
+
+**Dashboards Disponíveis:**
+
+1. **PSPD - Visão Geral do Sistema**
+
+   - Taxa de requisições por serviço
+   - Uso de CPU e Memória
+   - Latência (p95) das requisições
+   - Taxa de processamento (palavras/s, caracteres/s)
+   - Gauges de total de requisições
+
+2. **PSPD - Recursos Kubernetes & HPA**
+   - Número de pods por serviço
+   - Status dos serviços (up/down)
+   - Réplicas atuais do HPA
+   - CPU Utilization vs Target (50%)
+   - Requests e Limits de recursos
+
+### Exemplo de Teste Completo
+
+```bash
+# 1. Verificar setup inicial
+cd k8s
+./verify.sh
+
+# 2. Abrir terminais de monitoramento
+# Terminal 1:
+watch -n 1 kubectl get hpa -n grpc-textprocessor
+
+# Terminal 2:
+watch -n 1 kubectl top pods -n grpc-textprocessor
+
+# 3. Abrir Grafana
+kubectl port-forward -n grpc-textprocessor service/grafana-service 3000:3000
+# Acesse http://localhost:3000 e abra o dashboard "PSPD - Recursos Kubernetes & HPA"
+
+# 4. No Frontend (http://localhost:3000):
+#    - Ative "Modo Stress"
+#    - Configure nível 8-10
+#    - Clique em "TESTE DE RAJADA" 5-10 vezes
+#    - Aguarde 30-60 segundos
+
+# 5. Observe:
+#    - CPU subindo nos pods (Terminal 2)
+#    - HPA escalando pods (Terminal 1)
+#    - Grafana mostrando métricas em tempo real
+#    - Novas réplicas aparecendo: kubectl get pods -n grpc-textprocessor
+```
+
+### Verificar Métricas Manualmente
+
+```bash
+# Server-A
+kubectl port-forward -n grpc-textprocessor service/server-a-service 8000:8000
+curl http://localhost:8000/metrics
+
+# Server-B
+kubectl port-forward -n grpc-textprocessor service/server-b-service 8001:8001
+curl http://localhost:8001/metrics
+
+# Gateway
+kubectl port-forward -n grpc-textprocessor service/gateway-service 9090:9090
+curl http://localhost:9090/metrics
+```
+
+### Configuração do Metrics Server (Necessário para HPA)
+
+O HPA requer o Metrics Server para funcionar:
+
+```bash
+# Habilitar no minikube
+minikube addons enable metrics-server
+
+# Verificar
+kubectl get deployment metrics-server -n kube-system
+
+# Aguardar disponibilidade
+kubectl wait --for=condition=available --timeout=300s deployment/metrics-server -n kube-system
+
+# Testar
+kubectl top nodes
+kubectl top pods -n grpc-textprocessor
+```
+
+**Documentação completa**: Ver `docs/kubernetes-setup.md` para instruções detalhadas de setup e troubleshooting.
+
+### Troubleshooting Observabilidade
+
+#### HPA mostra "<unknown>" para CPU
+
+```bash
+# Aguardar 1-2 minutos após deploy
+# Verificar se metrics-server está funcionando
+kubectl top nodes
+
+# Verificar se pods têm resource requests definidos
+kubectl describe pod -n grpc-textprocessor | grep -A 5 "Requests"
+```
+
+#### Prometheus não está coletando métricas
+
+```bash
+# Verificar logs
+kubectl logs -n grpc-textprocessor -l app=prometheus
+
+# Verificar targets no Prometheus UI
+# Acesse http://localhost:9090/targets
+```
+
+#### Grafana não mostra dados
+
+```bash
+# Verificar se datasource está configurado
+kubectl logs -n grpc-textprocessor -l app=grafana
+
+# No Grafana UI, ir em Configuration > Data Sources
+# Verificar se Prometheus está "Working"
+```
+
+---

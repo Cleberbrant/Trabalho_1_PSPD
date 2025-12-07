@@ -17,33 +17,42 @@ spec:
       labels:
         app: server-b
         service: chars-counter
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
-      - name: server-b-chars
-        image: server-b-chars:latest
-        imagePullPolicy: Never
-        ports:
-        - containerPort: 50052
-        env:
-        - name: GRPC_PORT
-          value: "50052"
-        resources:
-          limits:
-            memory: "256Mi"
-            cpu: "200m"
-          requests:
-            memory: "128Mi"
-            cpu: "100m"
-        livenessProbe:
-          tcpSocket:
-            port: 50052
-          initialDelaySeconds: 10
-          periodSeconds: 10
-        readinessProbe:
-          tcpSocket:
-            port: 50052
-          initialDelaySeconds: 5
-          periodSeconds: 5
+        - name: server-b-chars
+          image: server-b-chars:latest
+          imagePullPolicy: Never
+          ports:
+            - name: grpc
+              containerPort: 50052
+            - name: metrics
+              containerPort: 8001
+          env:
+            - name: GRPC_PORT
+              value: "50052"
+            - name: METRICS_PORT
+              value: "8001"
+          resources:
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+          livenessProbe:
+            tcpSocket:
+              port: 50052
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: 50052
+            initialDelaySeconds: 5
+            periodSeconds: 5
 
 ---
 # Service para o Servidor B
@@ -63,4 +72,8 @@ spec:
       protocol: TCP
       port: 50052
       targetPort: 50052
+    - name: metrics
+      protocol: TCP
+      port: 8001
+      targetPort: 8001
   type: ClusterIP

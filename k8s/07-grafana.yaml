@@ -1,0 +1,370 @@
+---
+# ConfigMap para datasource do Prometheus
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource
+  namespace: grpc-textprocessor
+  labels:
+    app: grafana
+data:
+  datasource.yml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-service:9090
+        isDefault: true
+        jsonData:
+          timeInterval: 5s
+          httpMethod: POST
+        editable: false
+
+---
+# ConfigMap para provider de dashboards
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: grpc-textprocessor
+  labels:
+    app: grafana
+data:
+  dashboard-provider.yml: |
+    apiVersion: 1
+    providers:
+      - name: 'default'
+        orgId: 1
+        folder: ''
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 10
+        allowUiUpdates: true
+        options:
+          path: /etc/grafana/provisioning/dashboards
+
+---
+# ConfigMap para dashboard de visão geral
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-overview
+  namespace: grpc-textprocessor
+  labels:
+    app: grafana
+    dashboard: overview
+data:
+  dashboard-overview.json: |
+    {
+      "annotations": {
+        "list": []
+      },
+      "editable": true,
+      "gnetId": null,
+      "graphTooltip": 0,
+      "id": null,
+      "links": [],
+      "panels": [
+        {
+          "datasource": "Prometheus",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "id": 1,
+          "targets": [
+            {
+              "expr": "irate(server_a_requests_total[30s]) * 60",
+              "legendFormat": "Server-A (req/min)"
+            },
+            {
+              "expr": "irate(server_b_requests_total[30s]) * 60",
+              "legendFormat": "Server-B (req/min)"
+            },
+            {
+              "expr": "irate(gateway_requests_total[30s]) * 60",
+              "legendFormat": "Gateway (req/min)"
+            }
+          ],
+          "title": "Taxa de Requisições (req/min)",
+          "type": "graph"
+        },
+        {
+          "datasource": "Prometheus",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "id": 2,
+          "targets": [
+            {
+              "expr": "sum(rate(process_cpu_seconds_total{job=\"server-a-words\"}[1m])) * 100",
+              "legendFormat": "Server-A CPU"
+            },
+            {
+              "expr": "sum(rate(process_cpu_seconds_total{job=\"server-b-chars\"}[1m])) * 100",
+              "legendFormat": "Server-B CPU"
+            }
+          ],
+          "title": "Uso de CPU (%)",
+          "type": "graph"
+        },
+        {
+          "datasource": "Prometheus",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 8
+          },
+          "id": 3,
+          "targets": [
+            {
+              "expr": "process_resident_memory_bytes{job=\"server-a-words\"} / 1024 / 1024",
+              "legendFormat": "Server-A Memory"
+            },
+            {
+              "expr": "process_resident_memory_bytes{job=\"server-b-chars\"} / 1024 / 1024",
+              "legendFormat": "Server-B Memory"
+            }
+          ],
+          "title": "Uso de Memória (MB)",
+          "type": "graph"
+        },
+        {
+          "datasource": "Prometheus",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 8
+          },
+          "id": 4,
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, rate(server_a_request_duration_seconds_bucket[5m]))",
+              "legendFormat": "Server-A p95"
+            },
+            {
+              "expr": "histogram_quantile(0.95, rate(server_b_request_duration_seconds_bucket[5m]))",
+              "legendFormat": "Server-B p95"
+            }
+          ],
+          "title": "Latência p95",
+          "type": "graph"
+        }
+      ],
+      "refresh": "5s",
+      "schemaVersion": 36,
+      "style": "dark",
+      "tags": ["pspd", "microservices"],
+      "time": {
+        "from": "now-15m",
+        "to": "now"
+      },
+      "title": "PSPD - Visão Geral do Sistema",
+      "uid": "pspd-overview",
+      "version": 1
+    }
+
+---
+# ConfigMap para dashboard Kubernetes
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-k8s
+  namespace: grpc-textprocessor
+  labels:
+    app: grafana
+    dashboard: k8s
+data:
+  dashboard-k8s.json: |
+    {
+      "annotations": {
+        "list": []
+      },
+      "editable": true,
+      "gnetId": null,
+      "graphTooltip": 0,
+      "id": null,
+      "links": [],
+      "panels": [
+        {
+          "datasource": "Prometheus",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "id": 1,
+          "targets": [
+            {
+              "expr": "count(kube_pod_info{namespace=\"pspd\", pod=~\"server-a.*\"})",
+              "legendFormat": "Server-A Pods"
+            },
+            {
+              "expr": "count(kube_pod_info{namespace=\"pspd\", pod=~\"server-b.*\"})",
+              "legendFormat": "Server-B Pods"
+            }
+          ],
+          "title": "Número de Pods por Serviço",
+          "type": "graph"
+        },
+        {
+          "datasource": "Prometheus",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "id": 2,
+          "targets": [
+            {
+              "expr": "kube_horizontalpodautoscaler_status_current_replicas{namespace=\"pspd\"}",
+              "legendFormat": "{{horizontalpodautoscaler}}"
+            }
+          ],
+          "title": "HPA - Réplicas Atuais",
+          "type": "graph"
+        },
+        {
+          "datasource": "Prometheus",
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 8
+          },
+          "id": 3,
+          "targets": [
+            {
+              "expr": "kube_horizontalpodautoscaler_status_current_metrics_average_utilization{namespace=\"pspd\"}",
+              "legendFormat": "{{horizontalpodautoscaler}} CPU %"
+            }
+          ],
+          "title": "HPA - CPU Utilization",
+          "type": "graph"
+        }
+      ],
+      "refresh": "5s",
+      "schemaVersion": 36,
+      "style": "dark",
+      "tags": ["pspd", "kubernetes", "hpa"],
+      "time": {
+        "from": "now-15m",
+        "to": "now"
+      },
+      "title": "PSPD - Recursos Kubernetes & HPA",
+      "uid": "pspd-k8s",
+      "version": 1
+    }
+
+---
+# Deployment do Grafana
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: grpc-textprocessor
+  labels:
+    app: grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:10.2.2
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: "admin"
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: "admin"
+            - name: GF_INSTALL_PLUGINS
+              value: ""
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: "Viewer"
+          volumeMounts:
+            - name: grafana-storage
+              mountPath: /var/lib/grafana
+            - name: datasource
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: dashboard-overview
+              mountPath: /etc/grafana/provisioning/dashboards/overview
+            - name: dashboard-k8s
+              mountPath: /etc/grafana/provisioning/dashboards/k8s
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: grafana-storage
+          emptyDir: {}
+        - name: datasource
+          configMap:
+            name: grafana-datasource
+        - name: dashboard-provider
+          configMap:
+            name: grafana-dashboard-provider
+        - name: dashboard-overview
+          configMap:
+            name: grafana-dashboard-overview
+        - name: dashboard-k8s
+          configMap:
+            name: grafana-dashboard-k8s
+
+---
+# Service do Grafana
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-service
+  namespace: grpc-textprocessor
+  labels:
+    app: grafana
+spec:
+  type: NodePort
+  selector:
+    app: grafana
+  ports:
+    - name: http
+      protocol: TCP
+      port: 3000
+      targetPort: 3000
+      nodePort: 30300

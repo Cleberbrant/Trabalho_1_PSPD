@@ -38,6 +38,76 @@
         </div>
       </div>
 
+      <!-- Seção de Teste de Stress -->
+      <div class="stress-section">
+        <h2>🔥 Teste de Stress do Sistema</h2>
+        <p class="stress-description">
+          Configure o nível de processamento intensivo para testar a
+          observabilidade e auto-scaling.
+        </p>
+
+        <div class="stress-controls">
+          <div class="stress-toggle">
+            <label class="toggle-switch">
+              <input type="checkbox" id="stressEnabled" />
+              <span class="toggle-slider"></span>
+            </label>
+            <label for="stressEnabled" class="toggle-label">
+              Ativar Modo Stress
+            </label>
+          </div>
+
+          <div class="stress-level" id="stressLevelContainer">
+            <label for="stressLevel">
+              📊 Nível de Stress: <span id="stressLevelValue">0</span>
+            </label>
+            <input
+              type="range"
+              id="stressLevel"
+              min="0"
+              max="10"
+              value="0"
+              step="1"
+              disabled
+            />
+            <div class="stress-labels">
+              <span>Leve (0)</span>
+              <span>Moderado (5)</span>
+              <span>Extremo (10)</span>
+            </div>
+          </div>
+
+          <div class="stress-actions">
+            <button id="burstTestBtn" type="button" disabled>
+              💥 TESTE DE RAJADA
+            </button>
+            <span class="burst-info">Envia 20 requisições simultâneas</span>
+          </div>
+        </div>
+
+        <div id="stressResults" class="stress-results" style="display: none">
+          <h4>📈 Resultados do Teste:</h4>
+          <div class="stress-stats">
+            <div class="stat-item">
+              <span class="stat-label">Requisições Enviadas:</span>
+              <span id="requestsSent" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Sucesso:</span>
+              <span id="requestsSuccess" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Falhas:</span>
+              <span id="requestsFailed" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Tempo Médio:</span>
+              <span id="avgTime" class="stat-value">0ms</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="results">
         <div class="result-box">
           <h3>📖 Contador de Palavras</h3>

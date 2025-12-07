@@ -1,0 +1,259 @@
+---
+# ConfigMap com a configuração do Prometheus
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: grpc-textprocessor
+  labels:
+    app: prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 5s
+      external_labels:
+        cluster: 'pspd-microservices'
+        environment: 'development'
+
+    rule_files:
+      - '/etc/prometheus/alerts.yml'
+
+    scrape_configs:
+      - job_name: 'server-a-words'
+        static_configs:
+          - targets: ['server-a-service:8000']
+            labels:
+              service: 'server-a'
+              language: 'python'
+              type: 'backend'
+        metrics_path: '/metrics'
+        scrape_interval: 5s
+
+      - job_name: 'server-b-chars'
+        static_configs:
+          - targets: ['server-b-service:8001']
+            labels:
+              service: 'server-b'
+              language: 'go'
+              type: 'backend'
+        metrics_path: '/metrics'
+        scrape_interval: 5s
+
+      - job_name: 'gateway'
+        static_configs:
+          - targets: ['gateway-service:9090']
+            labels:
+              service: 'gateway'
+              language: 'nodejs'
+              type: 'gateway'
+        metrics_path: '/metrics'
+        scrape_interval: 5s
+
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+            labels:
+              service: 'prometheus'
+              type: 'monitoring'
+
+  alerts.yml: |
+    groups:
+      - name: microservices_alerts
+        interval: 10s
+        rules:
+          # Alerta: CPU Alto no Server-A
+          - alert: ServerACPUHigh
+            expr: sum(rate(process_cpu_seconds_total{job="server-a-words"}[1m])) * 100 > 50
+            for: 30s
+            labels:
+              severity: warning
+              service: server-a
+            annotations:
+              summary: "Server-A com CPU alto"
+              description: "Server-A (Python) está usando {{ $value | humanize }}% de CPU (threshold: 50%)"
+
+          # Alerta: CPU Alto no Server-B
+          - alert: ServerBCPUHigh
+            expr: sum(rate(process_cpu_seconds_total{job="server-b-chars"}[1m])) * 100 > 50
+            for: 30s
+            labels:
+              severity: warning
+              service: server-b
+            annotations:
+              summary: "Server-B com CPU alto"
+              description: "Server-B (Go) está usando {{ $value | humanize }}% de CPU (threshold: 50%)"
+
+          # Alerta: CPU Crítico no Server-A
+          - alert: ServerACPUCritical
+            expr: sum(rate(process_cpu_seconds_total{job="server-a-words"}[1m])) * 100 > 80
+            for: 1m
+            labels:
+              severity: critical
+              service: server-a
+            annotations:
+              summary: "Server-A com CPU CRÍTICO"
+              description: "Server-A (Python) está usando {{ $value | humanize }}% de CPU (threshold: 80%)"
+
+          # Alerta: Latência Alta
+          - alert: HighLatency
+            expr: histogram_quantile(0.95, rate(server_a_request_duration_seconds_bucket[5m])) > 2
+            for: 2m
+            labels:
+              severity: warning
+              service: server-a
+            annotations:
+              summary: "Latência alta no Server-A"
+              description: "Server-A p95 latência está em {{ $value | humanize }}s (threshold: 2s)"
+
+          # Alerta: Taxa de Requisições Alta
+          - alert: HighRequestRate
+            expr: sum(rate(server_a_requests_total[1m])) > 10
+            for: 1m
+            labels:
+              severity: info
+              service: server-a
+            annotations:
+              summary: "Taxa de requisições alta"
+              description: "Server-A está processando {{ $value | humanize }} req/s"
+
+          # Alerta: Serviço Down
+          - alert: ServiceDown
+            expr: up{job=~"server-a-words|server-b-chars|gateway"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Serviço {{ $labels.job }} está DOWN"
+              description: "O serviço {{ $labels.job }} não está respondendo há mais de 1 minuto"
+
+---
+# Deployment do Prometheus
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: grpc-textprocessor
+  labels:
+    app: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      serviceAccountName: prometheus
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.48.0
+          args:
+            - "--config.file=/etc/prometheus/prometheus.yml"
+            - "--storage.tsdb.path=/prometheus"
+            - "--storage.tsdb.retention.time=7d"
+            - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+            - "--web.console.templates=/usr/share/prometheus/consoles"
+            - "--web.enable-lifecycle"
+          ports:
+            - name: web
+              containerPort: 9090
+              protocol: TCP
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+            - name: storage
+              mountPath: /prometheus
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: 9090
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 9090
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+        - name: storage
+          emptyDir: {}
+
+---
+# Service do Prometheus
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-service
+  namespace: grpc-textprocessor
+  labels:
+    app: prometheus
+spec:
+  type: NodePort
+  selector:
+    app: prometheus
+  ports:
+    - name: web
+      protocol: TCP
+      port: 9090
+      targetPort: 9090
+      nodePort: 30090
+
+---
+# ServiceAccount para Prometheus acessar API do Kubernetes
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: grpc-textprocessor
+
+---
+# ClusterRole para Prometheus
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus
+rules:
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - nodes/proxy
+      - services
+      - endpoints
+      - pods
+    verbs: ["get", "list", "watch"]
+  - apiGroups:
+      - extensions
+    resources:
+      - ingresses
+    verbs: ["get", "list", "watch"]
+  - nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
+
+---
+# ClusterRoleBinding para Prometheus
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: grpc-textprocessor

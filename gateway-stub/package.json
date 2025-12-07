@@ -5,7 +5,8 @@
   "dependencies": {
     "@grpc/grpc-js": "^1.14.0",
     "@grpc/proto-loader": "^0.7.15",
-    "grpc-reflection-js": "^0.3.0"
+    "grpc-reflection-js": "^0.3.0",
+    "prom-client": "^15.1.0"
   },
   "scripts": {
     "start": "node server.js"

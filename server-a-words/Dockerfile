@@ -9,5 +9,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copia todo o código (antes: COPY *.py .  que falhava)
 COPY . .
 
-EXPOSE 50051
+# Porta gRPC e porta de métricas Prometheus
+EXPOSE 50051 8000
 CMD ["python","main.py"]

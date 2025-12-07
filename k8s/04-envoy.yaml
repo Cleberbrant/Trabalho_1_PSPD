@@ -41,7 +41,7 @@ data:
                                   [":status"] = "200",
                                   ["access-control-allow-origin"] = "*",
                                   ["access-control-allow-methods"] = "GET, POST, OPTIONS",
-                                  ["access-control-allow-headers"] = "content-type,x-grpc-web,x-user-agent,authorization",
+                                  ["access-control-allow-headers"] = "content-type,x-grpc-web,x-user-agent,authorization,stress_level",
                                   ["access-control-max-age"] = "1728000",
                                   ["access-control-allow-credentials"] = "true"
                                 }
@@ -51,7 +51,7 @@ data:
 
                             function envoy_on_response(response_handle)
                               response_handle:headers():replace("access-control-allow-origin", "*")
-                              response_handle:headers():replace("access-control-expose-headers", "grpc-status,grpc-message")
+                              response_handle:headers():replace("access-control-expose-headers", "grpc-status,grpc-message,stress_level")
                               response_handle:headers():replace("access-control-allow-credentials", "true")
                             end
                       - name: envoy.filters.http.grpc_web
@@ -106,38 +106,38 @@ spec:
         service: grpc-web-proxy
     spec:
       containers:
-      - name: envoy
-        image: envoyproxy/envoy:v1.29-latest
-        ports:
-        - containerPort: 8080
-        - containerPort: 9901
-        volumeMounts:
-        - name: envoy-config
-          mountPath: /etc/envoy
-          readOnly: true
-        resources:
-          limits:
-            memory: "512Mi"
-            cpu: "500m"
-          requests:
-            memory: "256Mi"
-            cpu: "200m"
-        livenessProbe:
-          httpGet:
-            path: /ready
-            port: 9901
-          initialDelaySeconds: 15
-          periodSeconds: 10
-        readinessProbe:
-          httpGet:
-            path: /ready
-            port: 9901
-          initialDelaySeconds: 10
-          periodSeconds: 5
+        - name: envoy
+          image: envoyproxy/envoy:v1.29-latest
+          ports:
+            - containerPort: 8080
+            - containerPort: 9901
+          volumeMounts:
+            - name: envoy-config
+              mountPath: /etc/envoy
+              readOnly: true
+          resources:
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: 9901
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 9901
+            initialDelaySeconds: 10
+            periodSeconds: 5
       volumes:
-      - name: envoy-config
-        configMap:
-          name: envoy-config
+        - name: envoy-config
+          configMap:
+            name: envoy-config
 
 ---
 # Service para o Envoy
